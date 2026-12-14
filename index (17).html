@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>#CCFF00 MUTANT | Mint</title>
+<style>
+:root{--lime:#CCFF00;--ink:#101300;--paper:#F4FFB8;--red:#FF3B30}
+*{box-sizing:border-box;margin:0}
+html{background:var(--lime)}
+body{font-family:"Trebuchet MS","Segoe UI",Arial,sans-serif;color:var(--ink);background:var(--lime);min-height:100vh}
+button{font:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;padding:14px 18px;border-bottom:4px solid var(--ink)}
+.logo{font-family:Impact,Haettenschweiler,"Arial Narrow Bold",sans-serif;font-size:22px;letter-spacing:.5px}
+.nav{display:flex;align-items:center;gap:14px}
+.xl{color:var(--ink);font-weight:700;text-decoration:underline;text-underline-offset:4px}
+.btn{background:var(--ink);color:var(--lime);border:0;padding:12px 18px;font-weight:700;border-radius:0;box-shadow:4px 4px 0 var(--paper)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.wrap{max-width:1000px;margin:0 auto;padding:28px 18px 40px;display:grid;gap:28px;grid-template-columns:1fr}
+@media(min-width:820px){.wrap{grid-template-columns:1fr 1fr;align-items:start;padding-top:44px}}
+.art{border:4px solid var(--ink);box-shadow:10px 10px 0 var(--ink);background:var(--lime);aspect-ratio:1/1;overflow:hidden}
+.art img{width:100%;height:100%;display:block;object-fit:cover}
+h1{font-family:Impact,Haettenschweiler,"Arial Narrow Bold",sans-serif;font-weight:400;font-size:clamp(44px,9vw,76px);line-height:.95;margin-bottom:14px}
+.sub{font-size:17px;line-height:1.45;max-width:46ch;margin-bottom:22px}
+.panel{background:var(--ink);color:var(--lime);padding:20px;border-radius:0}
+.row{display:flex;justify-content:space-between;gap:10px;font-weight:700;margin:12px 0 6px}
+.bar{height:14px;border:2px solid var(--lime)}
+.bar i{display:block;height:100%;width:0;background:var(--lime);transition:width .5s}
+.price{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:18px 0}
+.price div{border:2px solid var(--lime);padding:10px}
+.price b{display:block;font-size:20px}
+.qty{display:flex;align-items:center;gap:12px;margin:14px 0}
+.qty button{width:44px;height:44px;border:2px solid var(--lime);background:transparent;color:var(--lime);font-size:22px;font-weight:700}
+.qty span{min-width:36px;text-align:center;font-size:24px;font-weight:700}
+.go{width:100%;background:var(--lime);color:var(--ink);border:0;padding:16px;font-size:20px;font-weight:800;font-family:Impact,Haettenschweiler,sans-serif;letter-spacing:1px}
+.go:disabled{opacity:.45;cursor:not-allowed}
+.msg{min-height:44px;margin-top:12px;line-height:1.4;font-size:15px;word-break:break-word}
+.msg.err{color:#FF8A80}
+.foot{border-top:4px solid var(--ink);padding:16px 18px;font-size:14px;text-align:center}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="logo">#CCFF00 MUTANT</div>
+  <div class="nav">
+    <a class="xl" href="https://x.com/CCFF00MUTANT" target="_blank" rel="noopener">Follow on X</a>
+    <button class="btn" id="connect">Connect wallet</button>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="art"><img src="1.png" alt="#CCFF00 MUTANT artwork" onerror="this.style.display='none'"></div>
+  <section>
+    <h1>#CCFF00 MUTANT</h1>
+    <p class="sub">1,000 #CCFF00 Mutant on Robinhood Chain. The first 500 wallets mint 1 for free. After that, mint as many as you want.</p>
+    <div class="panel">
+      <div class="row"><span>Minted</span><span id="sMinted">- / 1000</span></div>
+      <div class="bar"><i id="bMinted"></i></div>
+      <div class="row"><span>Free mints claimed</span><span id="sFree">- / 500</span></div>
+      <div class="bar"><i id="bFree"></i></div>
+      <div class="price">
+        <div>Your first mint<b id="pFirst">Free</b></div>
+        <div>Each extra mint<b id="pPaid">-</b></div>
+      </div>
+      <div class="qty">
+        <button id="minus" aria-label="Less">-</button><span id="q">1</span><button id="plus" aria-label="More">+</button>
+        <div style="margin-left:auto;text-align:right">Total<b id="total" style="display:block;font-size:20px">-</b></div>
+      </div>
+      <button class="go" id="mint" disabled>CONNECT WALLET</button>
+      <div class="msg" id="msg">Connect your wallet to see your mint price.</div>
+    </div>
+  </section>
+</main>
+<footer class="foot">Contract <span id="ca"></span> on Robinhood Chain (ID 4663). <a class="xl" href="https://x.com/CCFF00MUTANT" target="_blank" rel="noopener">@CCFF00MUTANT</a></footer>
+
+<script src="https://cdn.jsdelivr.net/npm/ethers@6.13.4/dist/ethers.umd.min.js"></script>
+<script>
+const CA = "0x29d7e62fc6ea6a24da6a9b1faf77d1b17a53377c";
+const CHAIN_ID = 4663, CHAIN_HEX = "0x1237", MAX_TX = 20;
+const ABI = [
+ "function totalSupply() view returns (uint256)",
+ "function freeClaimed() view returns (uint256)",
+ "function freeSupply() view returns (uint256)",
+ "function maxSupply() view returns (uint256)",
+ "function paidPrice() view returns (uint256)",
+ "function mintOpen() view returns (bool)",
+ "function freeAvailable(address) view returns (bool)",
+ "function mintCost(address,uint256) view returns (uint256)",
+ "function mint(uint256) payable"
+];
+const $ = id => document.getElementById(id);
+let eth, provider, signer, contract, user, qty = 1, state = {};
+
+$("ca").textContent = CA.slice(0, 8) + "..." + CA.slice(-4);
+
+function say(t, err) { const m = $("msg"); m.textContent = t; m.className = "msg" + (err ? " err" : ""); }
+function fmt(w) { const n = Number(ethers.formatEther(w)); return n === 0 ? "Free" : n.toPrecision(4).replace(/\.?0+$/, "") + " ETH"; }
+
+async function connect() {
+  eth = window.ethereum || window.okxwallet;
+  if (!eth) { say("No wallet found. Open this page in your wallet's browser (OKX, MetaMask, Rabby).", true); return; }
+  try {
+    await eth.request({ method: "eth_requestAccounts" });
+    const cid = parseInt(await eth.request({ method: "eth_chainId" }), 16);
+    if (cid !== CHAIN_ID) {
+      try { await eth.request({ method: "wallet_switchEthereumChain", params: [{ chainId: CHAIN_HEX }] }); }
+      catch (e) { say("Switch your wallet to Robinhood Chain (ID 4663), then press Connect again.", true); return; }
+    }
+    provider = new ethers.BrowserProvider(eth);
+    signer = await provider.getSigner();
+    user = await signer.getAddress();
+    contract = new ethers.Contract(CA, ABI, signer);
+    $("connect").textContent = user.slice(0, 6) + "..." + user.slice(-4);
+    eth.on && eth.on("accountsChanged", () => location.reload());
+    eth.on && eth.on("chainChanged", () => location.reload());
+    await refresh();
+  } catch (e) { say("Could not connect: " + (e.shortMessage || e.message), true); }
+}
+
+async function refresh() {
+  try {
+    const [ts, fc, fs, ms, pp, open, fa] = await Promise.all([
+      contract.totalSupply(), contract.freeClaimed(), contract.freeSupply(), contract.maxSupply(),
+      contract.paidPrice(), contract.mintOpen(), contract.freeAvailable(user)
+    ]);
+    state = { ts: Number(ts), fc: Number(fc), fs: Number(fs), ms: Number(ms), pp, open, fa };
+    $("sMinted").textContent = state.ts + " / " + state.ms;
+    $("bMinted").style.width = (state.ts / state.ms * 100) + "%";
+    $("sFree").textContent = state.fc + " / " + state.fs;
+    $("bFree").style.width = (state.fc / state.fs * 100) + "%";
+    $("pPaid").textContent = fmt(pp);
+    $("pFirst").textContent = fa ? "Free" : "Used";
+    await updateTotal();
+  } catch (e) { say("Could not read the contract: " + (e.shortMessage || e.message), true); }
+}
+
+async function updateTotal() {
+  if (!contract) return;
+  const cost = await contract.mintCost(user, qty);
+  state.cost = cost;
+  $("total").textContent = fmt(cost);
+  const b = $("mint");
+  if (!state.open) { b.disabled = true; b.textContent = "MINT NOT OPEN YET"; say("Minting has not started. Check back soon."); }
+  else if (state.ts >= state.ms) { b.disabled = true; b.textContent = "SOLD OUT"; say("All 1,000 are minted."); }
+  else { b.disabled = false; b.textContent = "MINT " + qty; say(state.fa ? "Your first mint is free. Gas is paid separately." : "Your free mint is used. Extra mints cost " + fmt(state.pp) + " each."); }
+}
+
+async function doMint() {
+  const b = $("mint"); b.disabled = true;
+  try {
+    const cost = await contract.mintCost(user, qty);
+    say("Confirm the transaction in your wallet...");
+    const tx = await contract.mint(qty, { value: cost });
+    say("Minting... waiting for confirmation.");
+    await tx.wait();
+    await refresh();
+    say("Minted " + qty + "! Check your wallet for your #CCFF00 MUTANT.");
+  } catch (e) {
+    say("Mint failed: " + (e.shortMessage || e.reason || e.message), true);
+    await refresh();
+  }
+}
+
+$("connect").onclick = connect;
+$("mint").onclick = () => contract ? doMint() : connect();
+$("minus").onclick = () => { if (qty > 1) { qty--; $("q").textContent = qty; updateTotal(); } };
+$("plus").onclick = () => { if (qty < MAX_TX) { qty++; $("q").textContent = qty; updateTotal(); } };
+$("mint").disabled = false;
+</script>
+</body>
+</html>
